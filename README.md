@@ -91,7 +91,7 @@ Defaults are tuned for voice recordings where breaths sit around **-30 dB** and 
 
 ### Requirements
 
-- Adobe Premiere Pro with CEP panel support
+- Adobe Premiere Pro 15.0 or later
 - [ffmpeg](https://ffmpeg.org/download.html) available in your `PATH` (or type its full path into the panel)
 - Windows (developed here) or macOS (should work, untested)
 

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ExtensionManifest Version="7.0" ExtensionBundleId="com.rasuyas.silencecut" ExtensionBundleVersion="1.0.0" ExtensionBundleName="Silence Cut" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.rasu.silencecut" ExtensionBundleVersion="1.0.0" ExtensionBundleName="Silence Cut" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
-    <Extension Id="com.rasuyas.silencecut.panel" Version="1.0.0"/>
+    <Extension Id="com.rasu.silencecut.panel" Version="1.0.0"/>
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>
-      <Host Name="PPRO" Version="[14.0,99.9]"/>
+      <Host Name="PPRO" Version="[15.0,99.9]"/>
     </HostList>
     <LocaleList>
       <Locale Code="All"/>
@@ -15,7 +15,7 @@
     </RequiredRuntimeList>
   </ExecutionEnvironment>
   <DispatchInfoList>
-    <Extension Id="com.rasuyas.silencecut.panel">
+    <Extension Id="com.rasu.silencecut.panel">
       <DispatchInfo>
         <Resources>
           <MainPath>./index.html</MainPath>
