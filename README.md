@@ -95,6 +95,12 @@ Defaults are tuned for voice recordings where breaths sit around **-30 dB** and 
 - [ffmpeg](https://ffmpeg.org/download.html) available in your `PATH` (or type its full path into the panel)
 - Windows (developed here) or macOS (should work, untested)
 
+### Windows installer
+
+Download this repository (**Code > Download ZIP**), extract it, and double-click `install.bat`. It copies the panel into Premiere's CEP folder and turns on `PlayerDebugMode` (see the [Security note](#-security-note)). Then restart Premiere Pro.
+
+To install by hand instead (and on macOS), follow the three steps below.
+
 ### 1. Copy the panel
 
 Put this folder into Premiere's CEP extensions folder (keep the folder name `SilenceCut`):
@@ -132,7 +138,7 @@ Then open **Window > Extensions > Silence Cut**.
 
 - It is a **per-user** setting (`HKCU` on Windows, your own preferences on macOS), not a system-wide one.
 - While it is on, Premiere will load **any** unsigned panel placed in your CEP extensions folder, not only this one. Only install panels from sources you trust.
-- Nothing in this repository changes your registry or preferences for you. You run the commands yourself, and they are shown in full above so you can read them first.
+- Only `install.bat` changes this for you (Windows), using the same command shown above. With the manual steps, you run the commands yourself.
 
 **What this panel itself does.**
 
@@ -201,6 +207,7 @@ SilenceCut/
 │   ├── main.js          # Panel logic: runs ffmpeg, sends the cuts to Premiere
 │   └── silence-logic.js # Gap detection and classification
 ├── tests/               # Run with Node.js, no Premiere needed
+├── install.bat          # Windows installer
 ├── index.html           # Panel UI
 ├── LICENSE
 └── README.md
