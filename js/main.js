@@ -2,6 +2,8 @@
   var nodeRequire = (typeof require !== "undefined") ? require : (window.cep_node && window.cep_node.require);
   var cp = nodeRequire("child_process");
   var fs = nodeRequire("fs");
+  // apps opened from Finder get a bare PATH without Homebrew, where ffmpeg lives
+  if (process.platform === "darwin") process.env.PATH = "/opt/homebrew/bin:/usr/local/bin:" + process.env.PATH;
   var logEl = document.getElementById("log");
   var btnPreview = document.getElementById("btnPreview");
   var btnCut = document.getElementById("btnCut");

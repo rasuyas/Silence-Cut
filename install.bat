@@ -12,7 +12,7 @@ for %%d in (CSXS host js) do (
 )
 
 echo Allowing unsigned CEP extensions
-for %%v in (9 10 11 12) do (
+for %%v in (9 10 11 12 13 14) do (
     reg add "HKCU\Software\Adobe\CSXS.%%v" /v PlayerDebugMode /t REG_SZ /d 1 /f >nul
     if errorlevel 1 goto :failed
 )

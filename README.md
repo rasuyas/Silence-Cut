@@ -93,13 +93,23 @@ Defaults are tuned for voice recordings where breaths sit around **-30 dB** and 
 
 - Adobe Premiere Pro 15.0 or later
 - [ffmpeg](https://ffmpeg.org/download.html) available in your `PATH` (or type its full path into the panel)
-- Windows (developed here) or macOS (should work, untested)
+- Windows (developed here) or macOS (the installer and panel have not been tested on a real Mac yet)
 
 ### Windows installer
 
 Download this repository (**Code > Download ZIP**), extract it, and double-click `install.bat`. It copies the panel into Premiere's CEP folder and turns on `PlayerDebugMode` (see the [Security note](#-security-note)). Then restart Premiere Pro.
 
-To install by hand instead (and on macOS), follow the three steps below.
+### macOS installer
+
+Install ffmpeg first, for example with [Homebrew](https://brew.sh): `brew install ffmpeg`. Then download and extract this repository, and run this in Terminal from its folder:
+
+```bash
+bash install.command
+```
+
+It does the same as the Windows installer. You can also double-click `install.command`; if macOS blocks it, allow it under **System Settings > Privacy & Security**. Then restart Premiere Pro.
+
+To install by hand instead, follow the three steps below.
 
 ### 1. Copy the panel
 
@@ -117,13 +127,13 @@ This panel is not signed by Adobe, so debug mode has to be on. See the [Security
 **Windows** (Command Prompt):
 
 ```bat
-for %v in (9 10 11 12) do reg add "HKCU\Software\Adobe\CSXS.%v" /v PlayerDebugMode /t REG_SZ /d 1 /f
+for %v in (9 10 11 12 13 14) do reg add "HKCU\Software\Adobe\CSXS.%v" /v PlayerDebugMode /t REG_SZ /d 1 /f
 ```
 
 **macOS** (Terminal):
 
 ```bash
-for v in 9 10 11 12; do defaults write com.adobe.CSXS.$v PlayerDebugMode 1; done
+for v in 9 10 11 12 13 14; do defaults write com.adobe.CSXS.$v PlayerDebugMode 1; done
 ```
 
 ### 3. Restart Premiere Pro
@@ -132,13 +142,13 @@ Then open **Window > Extensions > Silence Cut**.
 
 ## 🔒 Security note
 
-**What `PlayerDebugMode` is.** Premiere Pro normally loads only CEP panels that carry an Adobe-recognised signature. Silence Cut is not signed, so the install steps turn on Adobe's own developer setting, `PlayerDebugMode`, which allows unsigned panels. The `CSXS.9` to `CSXS.12` numbers are CEP versions; different Premiere releases use different ones, which is why the commands set all four.
+**What `PlayerDebugMode` is.** Premiere Pro normally loads only CEP panels that carry an Adobe-recognised signature. Silence Cut is not signed, so the install steps turn on Adobe's own developer setting, `PlayerDebugMode`, which allows unsigned panels. The `CSXS.9` to `CSXS.14` numbers are CEP versions; different Premiere releases use different ones, which is why the commands set all six.
 
 **What it changes.**
 
 - It is a **per-user** setting (`HKCU` on Windows, your own preferences on macOS), not a system-wide one.
 - While it is on, Premiere will load **any** unsigned panel placed in your CEP extensions folder, not only this one. Only install panels from sources you trust.
-- Only `install.bat` changes this for you (Windows), using the same command shown above. With the manual steps, you run the commands yourself.
+- Only the installers (`install.bat`, `install.command`) change this for you, using the same settings shown above. With the manual steps, you run the commands yourself.
 
 **What this panel itself does.**
 
@@ -151,13 +161,13 @@ Then open **Window > Extensions > Silence Cut**.
 Windows (Command Prompt):
 
 ```bat
-for %v in (9 10 11 12) do reg delete "HKCU\Software\Adobe\CSXS.%v" /v PlayerDebugMode /f
+for %v in (9 10 11 12 13 14) do reg delete "HKCU\Software\Adobe\CSXS.%v" /v PlayerDebugMode /f
 ```
 
 macOS (Terminal):
 
 ```bash
-for v in 9 10 11 12; do defaults delete com.adobe.CSXS.$v PlayerDebugMode; done
+for v in 9 10 11 12 13 14; do defaults delete com.adobe.CSXS.$v PlayerDebugMode; done
 ```
 
 Panels that depend on it will then stop appearing until you turn it back on.
@@ -208,6 +218,7 @@ SilenceCut/
 │   └── silence-logic.js # Gap detection and classification
 ├── tests/               # Run with Node.js, no Premiere needed
 ├── install.bat          # Windows installer
+├── install.command      # macOS installer
 ├── index.html           # Panel UI
 ├── LICENSE
 └── README.md
