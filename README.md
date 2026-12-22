@@ -12,7 +12,7 @@
   <img alt="ai" src="https://img.shields.io/badge/built%20with-AI%20assistance-blue">
 </p>
 
-> ⚠️ **Experimental.** This panel was written with AI assistance. It has been tested on one Premiere Pro build (26.5.2) with a few clips, not enough to call it stable. Try it on a *duplicate* of your sequence. See [Status](#-status) for details.
+> ⚠️ **Experimental.** This panel was written with AI assistance. Its first version was tested on one Premiere Pro build (26.5.2) with a few clips; later changes are not yet tested in Premiere. Try it on a *duplicate* of your sequence. See [Status](#-status) for details.
 
 ---
 
@@ -73,7 +73,8 @@ Defaults are tuned for voice recordings where breaths sit around **-30 dB** and 
 | **Silence threshold (dB)** | `-28` | Anything quieter than this counts as silence. It must be *higher* than your breath level, or breaths are not detected. |
 | **Min silence (sec)** | `0.2` | Ignore silences shorter than this. About 6 frames at 30 fps. |
 | **Big gap from (sec)** | `1.0` | Silences this long or longer are *big* (no ripple). Shorter ones are *small* (ripple). |
-| **Padding each side (sec)** | `0.04` | Keeps this much silence next to speech so word endings are not clipped. About 1 frame. |
+| **Padding each side (sec)** | `0.04` | Keeps this much silence next to speech so word endings are not clipped. About 1 frame. Not added at the clip's own start and end. Set `0` for the tightest cut. |
+| **Audio stream** | `1` | Which audio stream of the file to check, for files with several (for example OBS recordings). |
 | **Also cut video tracks** | on | Razors and removes the same range on video tracks so picture stays in sync. |
 
 ### 🎛️ Tuning cheatsheet
@@ -94,6 +95,12 @@ Defaults are tuned for voice recordings where breaths sit around **-30 dB** and 
 - [ffmpeg](https://ffmpeg.org/download.html) available in your `PATH` (or type its full path into the panel)
 - Windows (developed here) or macOS (should work, untested)
 
+### Windows installer
+
+Download this repository (**Code > Download ZIP**), extract it, and double-click `install.bat`. It copies the panel into Premiere's CEP folder and turns on `PlayerDebugMode` (see the [Security note](#-security-note)). Then restart Premiere Pro.
+
+To install by hand instead (and on macOS), follow the three steps below.
+
 ### 1. Copy the panel
 
 Put this folder into Premiere's CEP extensions folder (keep the folder name `SilenceCut`):
@@ -110,13 +117,13 @@ This panel is not signed by Adobe, so debug mode has to be on. See the [Security
 **Windows** (Command Prompt):
 
 ```bat
-for %v in (10 11 12) do reg add "HKCU\Software\Adobe\CSXS.%v" /v PlayerDebugMode /t REG_SZ /d 1 /f
+for %v in (9 10 11 12) do reg add "HKCU\Software\Adobe\CSXS.%v" /v PlayerDebugMode /t REG_SZ /d 1 /f
 ```
 
 **macOS** (Terminal):
 
 ```bash
-for v in 10 11 12; do defaults write com.adobe.CSXS.$v PlayerDebugMode 1; done
+for v in 9 10 11 12; do defaults write com.adobe.CSXS.$v PlayerDebugMode 1; done
 ```
 
 ### 3. Restart Premiere Pro
@@ -125,13 +132,13 @@ Then open **Window > Extensions > Silence Cut**.
 
 ## 🔒 Security note
 
-**What `PlayerDebugMode` is.** Premiere Pro normally loads only CEP panels that carry an Adobe-recognised signature. Silence Cut is not signed, so the install steps turn on Adobe's own developer setting, `PlayerDebugMode`, which allows unsigned panels. The `CSXS.10`, `CSXS.11` and `CSXS.12` numbers are CEP versions; different Premiere releases use different ones, which is why the commands set all three.
+**What `PlayerDebugMode` is.** Premiere Pro normally loads only CEP panels that carry an Adobe-recognised signature. Silence Cut is not signed, so the install steps turn on Adobe's own developer setting, `PlayerDebugMode`, which allows unsigned panels. The `CSXS.9` to `CSXS.12` numbers are CEP versions; different Premiere releases use different ones, which is why the commands set all four.
 
 **What it changes.**
 
 - It is a **per-user** setting (`HKCU` on Windows, your own preferences on macOS), not a system-wide one.
 - While it is on, Premiere will load **any** unsigned panel placed in your CEP extensions folder, not only this one. Only install panels from sources you trust.
-- Nothing in this repository changes your registry or preferences for you. You run the commands yourself, and they are shown in full above so you can read them first.
+- Only `install.bat` changes this for you (Windows), using the same command shown above. With the manual steps, you run the commands yourself.
 
 **What this panel itself does.**
 
@@ -144,13 +151,13 @@ Then open **Window > Extensions > Silence Cut**.
 Windows (Command Prompt):
 
 ```bat
-for %v in (10 11 12) do reg delete "HKCU\Software\Adobe\CSXS.%v" /v PlayerDebugMode /f
+for %v in (9 10 11 12) do reg delete "HKCU\Software\Adobe\CSXS.%v" /v PlayerDebugMode /f
 ```
 
 macOS (Terminal):
 
 ```bash
-for v in 10 11 12; do defaults delete com.adobe.CSXS.$v PlayerDebugMode; done
+for v in 9 10 11 12; do defaults delete com.adobe.CSXS.$v PlayerDebugMode; done
 ```
 
 Panels that depend on it will then stop appearing until you turn it back on.
@@ -161,16 +168,18 @@ Panels that depend on it will then stop appearing until you turn it back on.
 |---|---|
 | Panel is missing from the Extensions menu | Re-check step 2 and restart Premiere. The folder must be directly inside `extensions`. |
 | `Could not start ffmpeg` | Install ffmpeg, or paste its full path (for example `C:\ffmpeg\bin\ffmpeg.exe`) into the panel. |
+| `ffmpeg failed on ...` | The log shows ffmpeg's own message. `matches no streams` means the file has no audio stream with that number. |
 | `Select the audio clip(s) on the timeline first.` | Click the audio clip so it is highlighted, then run again. |
-| `Nothing found at ...` or `Gap N failed` | The razor or remove step did not match the clip. Copy the log text into a GitHub issue. |
-| Video and audio drift apart after cutting | Turn on sync lock for the affected tracks, or lock tracks you do not want touched. |
+| `Skipped ...` or `Gap N failed` | A track could not be split or removed. Unlock it, or turn off **Also cut video tracks**. If it still fails, copy the log text into a GitHub issue. |
+| Video and audio drift apart after cutting | Turn on sync lock for the affected tracks. |
 
 ## ⚠️ Limitations
 
 - Silence is detected on the **source file**, not the timeline mix, so gain changes and effects are not considered.
-- Clips with **speed changes** are not supported.
-- Select **one clip** (or clips on the same track). Overlapping selections on different tracks are not handled.
-- Locked tracks are not detected.
+- Clips with **speed changes** are not supported; the panel stops with an error.
+- Select **one clip** (or clips on the same track). The panel stops if clips on several audio tracks are selected; Alt+click picks one half of a linked clip.
+- If a file has **several audio streams**, only the one set in **Audio stream** is checked. The panel cannot tell which one your clip uses, so it shows a warning.
+- If a video track cannot be split (for example, it is locked), that gap is skipped.
 - No crossfade or audio transition is added at the joins (intentional).
 - Every cut is its own undo step.
 
@@ -180,8 +189,8 @@ Panels that depend on it will then stop appearing until you turn it back on.
 | | |
 |---|---|
 | Written with | AI assistance (see disclaimer below) |
-| Tested in Premiere Pro | **Yes, one build:** Premiere Pro 26.5.2 (Build 5). Preview and Cut on a duplicate sequence (107 gaps cut, 0 not found), export OK. Other versions and clip types untested. |
-| Syntax checked | Yes (`main.js`, `host.jsx`) |
+| Tested in Premiere Pro | **First version only, one build:** Premiere Pro 26.5.2 (Build 5). The later safety checks, edge trimming and Audio stream setting are **not yet tested in Premiere**. First version: Preview and Cut on a duplicate sequence (107 gaps cut, 0 not found), export OK. Other versions and clip types untested. |
+| Automated tests | `node tests/silence-logic.test.js` and `node tests/host.test.js` (fake timeline) |
 | Highest-risk parts | QE DOM `razor` timecode format, whether `remove(true, true)` ripples all synced tracks |
 
 If you try it, please open an issue with your Premiere version, OS, and the panel log. That is the most useful thing you can give this project.
@@ -195,7 +204,10 @@ SilenceCut/
 ├── host/
 │   └── host.jsx         # ExtendScript: read selection, razor + remove clips
 ├── js/
-│   └── main.js          # Panel logic: ffmpeg, gap detection and classification
+│   ├── main.js          # Panel logic: runs ffmpeg, sends the cuts to Premiere
+│   └── silence-logic.js # Gap detection and classification
+├── tests/               # Run with Node.js, no Premiere needed
+├── install.bat          # Windows installer
 ├── index.html           # Panel UI
 ├── LICENSE
 └── README.md
