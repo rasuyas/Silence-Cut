@@ -236,4 +236,4 @@ No. Everything runs locally and the panel does not use the network.
 
 ## 📄 License
 
-MIT. See [`LICENSE`](LICENSE).
+[Apache License 2.0](LICENSE). Copyright 2026 Rasuyas.
