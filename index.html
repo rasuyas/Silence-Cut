@@ -1,34 +1,135 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Silence Cut</title>
 <style>
-  body { background:#232323; color:#ddd; font:12px sans-serif; margin:10px; }
-  label { display:block; margin-top:8px; }
-  input[type=text], input[type=number] { width:100%; box-sizing:border-box; background:#1a1a1a; color:#eee; border:1px solid #444; padding:4px; }
-  .row { display:flex; gap:8px; } .row > div { flex:1; }
-  button { margin-top:10px; padding:8px; width:100%; background:#3a6df0; color:#fff; border:0; cursor:pointer; font-size:13px; }
-  button.sec { background:#444; }
-  pre { background:#1a1a1a; border:1px solid #333; padding:6px; height:130px; overflow:auto; white-space:pre-wrap; }
+  /* Visual language shared with Whisper Captions (compact, rounded). Spacing uses grid gap: older CEP has no flex gap. */
+  :root {
+    --bg:#222; --bar:#1b1b1b; --card:#282828; --well:#161616;
+    --line:rgba(255,255,255,.08); --line-hi:rgba(255,255,255,.14);
+    --text:#ececec; --muted:#9e9e9e; --dim:#6e6e6e;
+    --blue:#2680eb; --blue-hi:#3b8ff2;
+    --ease:cubic-bezier(.23,1,.32,1);
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; height:100vh; overflow:hidden; display:flex; flex-direction:column;
+    background:var(--bg); color:var(--text);
+    font:11.5px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::-webkit-scrollbar { width:4px; }
+  ::-webkit-scrollbar-thumb { background:var(--line-hi); border-radius:99px; }
+
+  header, footer { flex-shrink:0; background:var(--bar); }
+  header { height:30px; padding:0 9px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; }
+  .brand { display:flex; align-items:center; font-size:11px; font-weight:600; }
+  .dot { width:17px; height:17px; margin-right:6px; border-radius:50%; background:var(--blue); color:#fff; font-size:9px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .host { font-size:9.5px; color:var(--dim); }
+
+  main { flex:1; min-height:0; overflow-y:auto; padding:6px 8px; display:flex; flex-direction:column; }
+  main > * { flex-shrink:0; margin-bottom:6px; }
+  main > :last-child { margin-bottom:0; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:7px 8px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; grid-gap:6px; }
+  label { display:block; font-size:10px; color:var(--muted); }
+  input[type=text], input[type=number] {
+    display:block; width:100%; height:24px; margin-top:2px; padding:0 9px;
+    background:var(--well); color:var(--text); border:1px solid var(--line-hi); border-radius:999px;
+    outline:none; font:11px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    font-variant-numeric:tabular-nums; transition:border-color 140ms ease;
+  }
+  input[type=text]:focus, .num:focus-within { border-color:var(--blue); }
+  .num { display:flex; align-items:center; height:24px; margin-top:2px; padding:0 2px; background:var(--well); border:1px solid var(--line-hi); border-radius:999px; transition:border-color 140ms ease; }
+  .num input[type=number] { flex:1; min-width:0; height:22px; margin:0; padding:0 4px; border:0; background:transparent; text-align:center; -moz-appearance:textfield; }
+  .num input::-webkit-inner-spin-button, .num input::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+  .num button { flex-shrink:0; width:18px; height:18px; padding:0; border-radius:50%; background:rgba(255,255,255,.07); color:var(--muted); font-size:13px; font-weight:500; }
+  @media (hover:hover) and (pointer:fine) { .num button:hover { background:var(--blue); color:#fff; } }
+  .stream { margin-top:6px; }
+
+  .sw-row { display:flex; align-items:center; margin-top:7px; padding-top:7px; border-top:1px solid var(--line); font-size:10.5px; color:#d0d0d0; cursor:pointer; user-select:none; }
+  .switch {
+    -webkit-appearance:none; appearance:none; position:relative; flex-shrink:0;
+    width:24px; height:14px; margin:0 6px 0 0; border-radius:999px; background:#3d3d3d; cursor:pointer;
+    transition:background-color 150ms var(--ease);
+  }
+  .switch::after { content:""; position:absolute; top:2px; left:2px; width:10px; height:10px; border-radius:50%; background:#e2e2e2; transition:transform 160ms var(--ease); }
+  .switch:checked { background:var(--blue); }
+  .switch:checked::after { transform:translateX(10px); background:#fff; }
+
+  summary { padding:6px 8px; font-size:10.5px; font-weight:600; color:#dedede; cursor:pointer; user-select:none; }
+  details label { padding:0 8px 8px; }
+
+  .log { flex:1 0 110px; display:flex; flex-direction:column; overflow:hidden; background:var(--well); border:1px solid var(--line); border-radius:10px; }
+  .log-head { padding:4px 8px; border-bottom:1px solid rgba(255,255,255,.05); font-size:9.5px; color:var(--dim); }
+  pre { flex:1; height:0; margin:0; padding:5px 8px; overflow:auto; white-space:pre-wrap; word-break:break-word; font:10px/1.5 Consolas,"SF Mono",monospace; color:var(--muted); user-select:text; }
+  pre:empty::before { content:"Select audio clip(s), then Preview or Cut."; color:var(--dim); }
+
+  footer { border-top:1px solid var(--line); }
+  .actions { display:grid; grid-template-columns:1fr auto; grid-gap:5px; }
+  button {
+    height:30px; padding:0 13px; border:1px solid transparent; border-radius:999px; color:#fff; cursor:pointer;
+    font:600 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    transition:transform 130ms var(--ease), background-color 130ms ease;
+  }
+  .primary { background:var(--blue); box-shadow:inset 0 1px 0 rgba(255,255,255,.18); }
+  .sec { background:#313131; border-color:var(--line-hi); color:#e4e4e4; font-weight:500; }
+  button:active:enabled { transform:scale(.97); }
+  button:disabled { opacity:.5; cursor:default; }
+  @media (hover:hover) and (pointer:fine) {
+    .primary:hover:enabled { background:var(--blue-hi); }
+    .sec:hover:enabled { background:#3b3b3b; }
+  }
+  button:focus-visible, summary:focus-visible, .switch:focus-visible { outline:2px solid rgba(255,255,255,.4); outline-offset:1px; }
+  @media (prefers-reduced-motion:reduce) { *, *::after { transition:none !important; } }
 </style>
 </head>
 <body>
-  <label>ffmpeg path (leave "ffmpeg" if it is in PATH)
-    <input type="text" id="ffmpeg" value="ffmpeg">
-  </label>
-  <div class="row">
-    <div><label>Silence threshold (dB)<input type="number" id="noise" value="-28"></label></div>
-    <div><label>Min silence (sec)<input type="number" id="minSil" value="0.2" step="0.05"></label></div>
-  </div>
-  <div class="row">
-    <div><label>Big gap from (sec)<input type="number" id="bigGap" value="1" step="0.1"></label></div>
-    <div><label>Padding each side (sec)<input type="number" id="pad" value="0.04" step="0.01"></label></div>
-  </div>
-  <label><input type="checkbox" id="cutVideo" checked> Also cut video tracks</label>
-  <button class="sec" id="btnPreview">Preview (no edits)</button>
-  <button id="btnCut">Cut Silence</button>
-  <pre id="log"></pre>
+  <header>
+    <div class="brand"><span class="dot">S</span>Silence Cut</div>
+    <span class="host">PPRO</span>
+  </header>
+
+  <main>
+    <div class="box">
+      <div class="grid2">
+        <div><label for="noise">Threshold (dB)</label><div class="num"><button type="button" tabindex="-1" data-step="-1" aria-label="Decrease Threshold (dB)">&minus;</button><input type="number" id="noise" value="-28" max="-1"><button type="button" tabindex="-1" data-step="1" aria-label="Increase Threshold (dB)">+</button></div></div>
+        <div><label for="minSil">Min silence (sec)</label><div class="num"><button type="button" tabindex="-1" data-step="-1" aria-label="Decrease Min silence (sec)">&minus;</button><input type="number" id="minSil" value="0.2" step="0.05" min="0"><button type="button" tabindex="-1" data-step="1" aria-label="Increase Min silence (sec)">+</button></div></div>
+        <div><label for="bigGap">Big gap from (sec)</label><div class="num"><button type="button" tabindex="-1" data-step="-1" aria-label="Decrease Big gap from (sec)">&minus;</button><input type="number" id="bigGap" value="1" step="0.1" min="0"><button type="button" tabindex="-1" data-step="1" aria-label="Increase Big gap from (sec)">+</button></div></div>
+        <div><label for="pad">Padding per side (sec)</label><div class="num"><button type="button" tabindex="-1" data-step="-1" aria-label="Decrease Padding per side (sec)">&minus;</button><input type="number" id="pad" value="0.04" step="0.01" min="0"><button type="button" tabindex="-1" data-step="1" aria-label="Increase Padding per side (sec)">+</button></div></div>
+      </div>
+      <div class="stream"><label for="stream">Audio stream (if the file has several)</label><div class="num"><button type="button" tabindex="-1" data-step="-1" aria-label="Decrease Audio stream (if the file has several)">&minus;</button><input type="number" id="stream" value="1" min="1" step="1"><button type="button" tabindex="-1" data-step="1" aria-label="Increase Audio stream (if the file has several)">+</button></div></div>
+      <label class="sw-row"><input type="checkbox" class="switch" id="cutVideo" checked>Also cut video tracks</label>
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="btnCut">Cut Silence</button>
+      <button class="sec" id="btnPreview">Preview (no edits)</button>
+    </div>
+
+    <div class="log">
+      <div class="log-head">LOG</div>
+      <pre id="log"></pre>
+    </div>
+  </main>
+
+  <footer>
+    <details>
+      <summary>ffmpeg path</summary>
+      <label>Leave "ffmpeg" if it is in PATH<input type="text" id="ffmpeg" value="ffmpeg"></label>
+    </details>
+  </footer>
+
+
+  <script>
+    document.addEventListener("click", function (e) {
+      var d = e.target.getAttribute("data-step");
+      if (!d) return;
+      var input = e.target.parentNode.querySelector("input");
+      if (d > 0) input.stepUp(); else input.stepDown();
+    });
+  </script>
   <script src="js/silence-logic.js"></script>
   <script src="js/main.js"></script>
 </body>

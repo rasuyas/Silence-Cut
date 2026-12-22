@@ -34,12 +34,13 @@ function getSelectedAudioClips() {
         out.push({
           track: t, name: clip.name, path: path,
           start: clip.start.seconds, end: clip.end.seconds,
-          inPt: clip.inPoint.seconds, outPt: clip.outPoint.seconds
+          inPt: clip.inPoint.seconds, outPt: clip.outPoint.seconds,
+          speed: clip.isSpeedReversed() ? -1 : clip.getSpeed()
         });
       }
     }
   }
-  return toJSON({ clips: out });
+  return toJSON({ seqId: seq.sequenceID, clips: out });
 }
 
 function secToTC(seq, sec) {
@@ -47,17 +48,8 @@ function secToTC(seq, sec) {
   try { zp = (parseFloat(seq.zeroPoint) / TICKS) || 0; } catch (e) {}
   var t = new Time();
   t.seconds = sec + zp;
-  try {
-    var st = seq.getSettings();
-    return t.getFormatted(st.videoFrameRate, st.videoDisplayFormat);
-  } catch (e2) {}
-  // fallback: non-drop-frame timecode
-  var fs = parseFloat(seq.timebase) / TICKS;
-  var fps = Math.round(1 / fs);
-  var f = Math.round((sec + zp) / fs);
-  function pad(n) { return (n < 10 ? "0" : "") + n; }
-  var ff = f % fps, s = Math.floor(f / fps), ss = s % 60, m = Math.floor(s / 60), mm = m % 60, hh = Math.floor(m / 60);
-  return pad(hh) + ":" + pad(mm) + ":" + pad(ss) + ":" + pad(ff);
+  var st = seq.getSettings();
+  return t.getFormatted(st.videoFrameRate, st.videoDisplayFormat);
 }
 
 function findItem(track, s, e, tol) {
@@ -70,6 +62,16 @@ function findItem(track, s, e, tol) {
   return null;
 }
 
+// true if a clip still runs across time t, meaning the razor did not split it (locked track, QE error)
+function unsplitAt(track, t, tol) {
+  for (var c = 0; c < track.clips.numItems; c++) {
+    var it = track.clips[c];
+    if (it.start.seconds < t - tol && it.end.seconds > t + tol) return true;
+  }
+  return false;
+}
+
+// razor errors are ignored here: cutOne checks the result with unsplitAt/findItem before removing anything
 function razorAll(qeSeq, seq, audioTrackIdx, cutVideo, tc) {
   try { qeSeq.getAudioTrackAt(audioTrackIdx).razor(tc); } catch (e) {}
   if (cutVideo) {
@@ -95,34 +97,36 @@ function cutOne(g, cutVideo, log) {
   seq = app.project.activeSequence; // refresh after razor
   var tol = fs * 1.5;
   var aItem = findItem(seq.audioTracks[g.track], s, e, tol);
+  if (!aItem) { log.push("Skipped " + tcS + ": audio was not split"); return false; }
   var vItems = [];
   if (cutVideo) {
     for (var v = 0; v < seq.videoTracks.numTracks; v++) {
-      var vi = findItem(seq.videoTracks[v], s, e, tol);
+      var vt = seq.videoTracks[v];
+      if (unsplitAt(vt, s, tol) || unsplitAt(vt, e, tol)) {
+        log.push("Skipped " + tcS + ": V" + (v + 1) + " was not split (locked?)");
+        return false;
+      }
+      var vi = findItem(vt, s, e, tol);
       if (vi) vItems.push(vi);
     }
   }
-  if (!aItem && vItems.length === 0) { log.push("Nothing found at " + tcS); return false; }
 
-  if (g.ripple) {
-    // lift everything else first, then ripple-delete ONE item so the hole closes on all synced tracks
-    var rip = aItem ? aItem : vItems.pop();
-    for (var i = 0; i < vItems.length; i++) { try { vItems[i].remove(false, false); } catch (e3) {} }
-    rip.remove(true, true);
-  } else {
-    for (var j = 0; j < vItems.length; j++) { try { vItems[j].remove(false, false); } catch (e4) {} }
-    if (aItem) { try { aItem.remove(false, false); } catch (e5) {} }
-  }
+  // lift video first, then remove the audio; its ripple closes the hole on all synced tracks.
+  // a failed remove throws, so the ripple never runs with video left behind
+  for (var i = 0; i < vItems.length; i++) vItems[i].remove(false, false);
+  aItem.remove(g.ripple, g.ripple);
   return true;
 }
 
 function applyCuts(jsonStr) {
   var opts = eval("(" + jsonStr + ")");
+  var seq = app.project.activeSequence;
+  if (!seq || seq.sequenceID !== opts.seqId) return "ERROR: The active sequence changed. Nothing was cut. Select the clip and run again.";
   app.enableQE();
-  var log = [], cut = 0, notFound = 0;
+  var log = [], cut = 0, skipped = 0;
   for (var i = 0; i < opts.gaps.length; i++) {
-    try { if (cutOne(opts.gaps[i], opts.cutVideo, log)) cut++; else notFound++; }
+    try { if (cutOne(opts.gaps[i], opts.cutVideo, log)) cut++; else skipped++; }
     catch (err) { log.push("Gap " + i + " failed: " + err); }
   }
-  return "Cut " + cut + " of " + opts.gaps.length + " gaps, " + notFound + " not found.\n" + log.join("\n");
+  return "Cut " + cut + " of " + opts.gaps.length + " gaps, " + skipped + " skipped.\n" + log.join("\n");
 }
